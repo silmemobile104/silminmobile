@@ -12,6 +12,11 @@ const StockRequestSchema = new Schema({
     companyId: { type: String, required: true },
     branch: { type: String, required: true },
     title: { type: String, required: true },
+    requestType: {
+        type: String,
+        enum: ['เครื่อง', 'อุปกรณ์เสริม', 'device', 'accessory', ''],
+        default: ''
+    },
     requestNumber: { type: String },
     parentRequestId: { type: Schema.Types.ObjectId, ref: 'StockRequest' },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },

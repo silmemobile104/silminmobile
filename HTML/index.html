@@ -1644,7 +1644,6 @@
                                         class="absolute -top-1 -right-1 bg-rose-500 text-white text-[9px] font-bold px-1 rounded-full min-w-[14px] h-[14px] flex items-center justify-center hidden">0</span>
                                 </button>
                             </div>
-
                             <!-- Branch Filter -->
                             <div class="relative group flex-1 md:flex-none min-w-[200px]">
                                 <ion-icon name="business-outline"
@@ -1653,6 +1652,19 @@
                                     class="pl-11 pr-10 py-3 rounded-2xl border border-slate-200 bg-white text-sm font-bold text-slate-700 focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none cursor-pointer hover:border-indigo-300 transition-all shadow-sm appearance-none w-full">
                                     <option value="">ทุกสาขา</option>
                                     <!-- Branches will be populated by JS -->
+                                </select>
+                                <ion-icon name="chevron-down-outline"
+                                    class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-xs"></ion-icon>
+                            </div>
+
+                            <div class="relative group flex-1 md:flex-none min-w-[170px]">
+                                <ion-icon name="layers-outline"
+                                    class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-hover:text-indigo-500 transition-colors z-10"></ion-icon>
+                                <select id="manage-request-type-filter" onchange="fetchManageStockRequests()"
+                                    class="pl-11 pr-10 py-3 rounded-2xl border border-slate-200 bg-white text-sm font-bold text-slate-700 focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none cursor-pointer hover:border-indigo-300 transition-all shadow-sm appearance-none w-full">
+                                    <option value="" selected>ทั้งหมด</option>
+                                    <option value="เครื่อง">เครื่อง</option>
+                                    <option value="อุปกรณ์เสริม">อุปกรณ์เสริม</option>
                                 </select>
                                 <ion-icon name="chevron-down-outline"
                                     class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-xs"></ion-icon>
@@ -3125,7 +3137,32 @@
             <!-- Body (Scrollable) -->
             <div class="flex-1 overflow-y-auto custom-scrollbar p-8 space-y-6">
                 <div>
-                    <label for="stock-request-title" class="block text-sm font-bold text-slate-700 mb-2">ชื่อรายการ
+                    <label class="block text-sm font-bold text-slate-700 mb-2">ประเภทสินค้าที่ต้องการเบิก <span class="text-red-500">*</span></label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="cursor-pointer group">
+                            <input type="radio" name="stock-request-type" value="เครื่อง" class="hidden peer"
+                                onchange="onStockRequestTypeChange()">
+                            <div class="flex items-center justify-center gap-2.5 p-3.5 rounded-xl bg-white border-2 border-slate-200 text-slate-600 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:text-blue-700 transition-all hover:border-slate-300">
+                                <ion-icon name="phone-portrait-outline" class="text-xl"></ion-icon>
+                                <span class="text-sm font-bold">เครื่อง</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer group">
+                            <input type="radio" name="stock-request-type" value="อุปกรณ์เสริม" class="hidden peer"
+                                onchange="onStockRequestTypeChange()">
+                            <div class="flex items-center justify-center gap-2.5 p-3.5 rounded-xl bg-white border-2 border-slate-200 text-slate-600 peer-checked:border-amber-500 peer-checked:bg-amber-50 peer-checked:text-amber-700 transition-all hover:border-slate-300">
+                                <ion-icon name="headset-outline" class="text-xl"></ion-icon>
+                                <span class="text-sm font-bold">อุปกรณ์เสริม</span>
+                            </div>
+                        </label>
+                    </div>
+                    <div id="stock-request-type-notice" class="hidden mt-3 px-4 py-3 rounded-xl border text-xs font-bold items-center gap-2.5 transition-all">
+                        <ion-icon id="stock-request-type-notice-icon" name="alert-circle" class="text-lg shrink-0"></ion-icon>
+                        <span id="stock-request-type-notice-text"></span>
+                    </div>
+                </div>
+                <div>
+                    <label for="stock-request-title" id="stock-request-title-label" class="block text-sm font-bold text-slate-700 mb-2">ชื่อรายการ
                         (เช่น เบิกเคส iPhone 15, เบิกสายชาร์จ)</label>
                     <input type="text" id="stock-request-title" class="form-input-theme w-full"
                         placeholder="ระบุชื่อรายการแจ้งเบิก..." required>
@@ -7687,11 +7724,12 @@
                             <span class="text-sm font-black text-slate-800 font-display">${date}</span>
                         </td>
                         <td class="px-8 py-6 align-top min-w-[300px]">
-                            <div class="mb-3">
+                            <div class="mb-3 flex flex-wrap items-center gap-2">
                                 <span class="text-sm font-black text-indigo-700 flex items-center gap-2">
                                     <ion-icon name="clipboard-outline" class="text-indigo-400 text-lg"></ion-icon>
                                     ${req.title || 'รายการเบิกทั่วไป'}
                                 </span>
+                                ${req.requestType ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border ${req.requestType === 'เครื่อง' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-amber-50 text-amber-700 border-amber-200'}"><ion-icon name="${req.requestType === 'เครื่อง' ? 'phone-portrait-outline' : 'headset-outline'}"></ion-icon>${req.requestType}</span>` : ''}
                             </div>
                             <div class="bg-white rounded-2xl p-4 border border-slate-100 group-hover:bg-white transition-colors">
                                 ${itemsText}
@@ -7852,6 +7890,7 @@
                 try {
                     const statusFilter = document.getElementById('manage-request-status-filter')?.value || '';
                     const branch = document.getElementById('manage-request-branch-filter')?.value || '';
+                    const typeFilter = document.getElementById('manage-request-type-filter')?.value || '';
 
                     // Fetch ALL to calculate counts (Client-side filtering strategy)
                     const url = new URL(`${window.location.origin}${SERVER_URL}/stock-requests/manage`);
@@ -7862,10 +7901,13 @@
                     });
                     if (res.ok) {
                         const allRequests = await res.json();
+                        const typeFilteredRequests = typeFilter
+                            ? allRequests.filter(req => req.requestType === typeFilter)
+                            : allRequests;
 
                         // 1. Calculate Counts
                         const counts = {
-                            all: allRequests.length,
+                            all: typeFilteredRequests.length,
                             pending: 0,
                             processing: 0,
                             ordering: 0,
@@ -7875,7 +7917,7 @@
                             canceled: 0
                         };
 
-                        allRequests.forEach(req => {
+                        typeFilteredRequests.forEach(req => {
                             if (counts[req.status] !== undefined) {
                                 counts[req.status]++;
                             }
@@ -7893,8 +7935,8 @@
 
                         // 3. Filter & Render
                         const filtered = statusFilter
-                            ? allRequests.filter(req => req.status === statusFilter)
-                            : allRequests;
+                            ? typeFilteredRequests.filter(req => req.status === statusFilter)
+                            : typeFilteredRequests;
 
                         renderManageStockRequestList(filtered);
                     }
@@ -8026,6 +8068,7 @@
                                     <ion-icon name="clipboard-outline" class="text-indigo-400 text-lg"></ion-icon>
                                     ${req.title || 'รายการเบิกทั่วไป'}
                                 </span>
+                                ${req.requestType ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black border ${req.requestType === 'เครื่อง' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-amber-50 text-amber-700 border-amber-200'}"><ion-icon name="${req.requestType === 'เครื่อง' ? 'phone-portrait-outline' : 'headset-outline'}"></ion-icon>${req.requestType}</span>` : ''}
                                 ${req.parentRequestId ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-600 rounded text-[9px] font-black uppercase tracking-widest border border-blue-100 shadow-sm"><ion-icon name="pricetag"></ion-icon>บิลค้างส่ง (แยกมาจากบิลก่อนหน้า)</span>` : ''}
                             </div>
                             <div class="bg-slate-50/50 rounded-2xl p-4 border border-slate-100 group-hover:bg-white transition-colors">
@@ -8103,6 +8146,48 @@
                 }
             };
 
+            window.getSelectedStockRequestType = function () {
+                return document.querySelector('input[name="stock-request-type"]:checked')?.value || '';
+            };
+
+            window.onStockRequestTypeChange = function () {
+                const selectedType = getSelectedStockRequestType();
+                const noticeBox = document.getElementById('stock-request-type-notice');
+                const noticeText = document.getElementById('stock-request-type-notice-text');
+                const titleLabel = document.getElementById('stock-request-title-label');
+                const titleInput = document.getElementById('stock-request-title');
+                const itemInputs = document.querySelectorAll('#stock-request-items-container .request-item-name');
+
+                if (!noticeBox || !noticeText) return;
+
+                if (!selectedType) {
+                    noticeBox.classList.add('hidden');
+                    noticeBox.classList.remove('flex');
+                    noticeText.textContent = '';
+                    if (titleLabel) titleLabel.textContent = 'ชื่อรายการ (เช่น เบิกเคส iPhone 15, เบิกสายชาร์จ)';
+                    if (titleInput) titleInput.placeholder = 'ระบุชื่อรายการแจ้งเบิก...';
+                    itemInputs.forEach(inp => { inp.placeholder = 'ชื่อสินค้า...'; });
+                    return;
+                }
+
+                noticeBox.classList.remove('hidden', 'bg-blue-50', 'border-blue-200', 'text-blue-700', 'bg-amber-50', 'border-amber-200', 'text-amber-700');
+                noticeBox.classList.add('flex');
+
+                if (selectedType === 'เครื่อง') {
+                    noticeBox.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-700');
+                    noticeText.textContent = 'ใส่ชื่อสินค้าที่เป็นประเภท เครื่อง เท่านั้น';
+                    if (titleLabel) titleLabel.textContent = 'ชื่อรายการ (เช่น เบิกเครื่อง iPhone 16, เบิก iPad Gen 11)';
+                    if (titleInput) titleInput.placeholder = 'ระบุชื่อรายการแจ้งเบิก (เฉพาะประเภท เครื่อง)...';
+                    itemInputs.forEach(inp => { inp.placeholder = 'ชื่อสินค้า (เฉพาะประเภท เครื่อง เท่านั้น)...'; });
+                } else if (selectedType === 'อุปกรณ์เสริม') {
+                    noticeBox.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-700');
+                    noticeText.textContent = 'ใส่ชื่อสินค้าที่เป็นประเภท อุปกรณ์เสริม เท่านั้น';
+                    if (titleLabel) titleLabel.textContent = 'ชื่อรายการ (เช่น เบิกเคส iPhone 15, เบิกสายชาร์จ)';
+                    if (titleInput) titleInput.placeholder = 'ระบุชื่อรายการแจ้งเบิก (เฉพาะประเภท อุปกรณ์เสริม)...';
+                    itemInputs.forEach(inp => { inp.placeholder = 'ชื่อสินค้า (เฉพาะประเภท อุปกรณ์เสริม เท่านั้น)...'; });
+                }
+            };
+
             window.openStockRequestModal = function () {
                 const titleInput = document.getElementById('stock-request-title');
                 const noteInput = document.getElementById('stock-request-note');
@@ -8112,34 +8197,40 @@
                 // Reset UI to Create Mode
                 if (modalTitle) modalTitle.innerHTML = '<ion-icon name="add-circle"></ion-icon> แจ้งเบิกสินค้าใหม่';
                 if (submitBtn) {
-                    submitBtn.innerText = 'บันทึกแจ้งเบิก';
+                    submitBtn.innerText = 'ส่งรายการแจ้งเบิก';
                     submitBtn.setAttribute('onclick', 'submitStockRequest()');
                 } else {
                     // Fallback if button selectors fail, reset standard button just in case
                     const btn = document.querySelector('#stockRequestModal button[type="submit"]') || document.querySelector('#stockRequestModal button.bg-indigo-600');
                     if (btn) {
-                        btn.innerText = 'บันทึกแจ้งเบิก';
+                        btn.innerText = 'ส่งรายการแจ้งเบิก';
                         btn.setAttribute('onclick', 'submitStockRequest()');
                     }
                 }
 
                 if (titleInput) titleInput.value = '';
                 if (noteInput) noteInput.value = '';
+                document.querySelectorAll('input[name="stock-request-type"]').forEach(r => { r.checked = false; });
 
                 document.getElementById('stock-request-items-container').innerHTML = '';
                 addStockRequestItemRow();
+                onStockRequestTypeChange();
                 openModal('stockRequestModal');
             };
 
             window.addStockRequestItemRow = function () {
                 const container = document.getElementById('stock-request-items-container');
+                const selectedType = getSelectedStockRequestType();
+                const itemPlaceholder = selectedType
+                    ? `ชื่อสินค้า (เฉพาะประเภท ${selectedType} เท่านั้น)...`
+                    : 'ชื่อสินค้า...';
                 const rowId = `request-row-${Date.now()}`;
                 const div = document.createElement('div');
                 div.id = rowId;
                 div.className = "grid grid-cols-12 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-100 animate-fade-in";
                 div.innerHTML = `
                     <div class="col-span-8">
-                        <input type="text" class="request-item-name form-input-theme w-full" placeholder="ชื่อสินค้า..." required>
+                        <input type="text" class="request-item-name form-input-theme w-full" placeholder="${itemPlaceholder}" required>
                     </div>
                     <div class="col-span-3">
                         <input type="number" class="request-item-qty form-input-theme w-full text-center" value="1" min="1" required>
@@ -8172,6 +8263,9 @@
                 // Set Data
                 if (titleInput) titleInput.value = req.title || '';
                 if (noteInput) noteInput.value = req.note || '';
+                document.querySelectorAll('input[name="stock-request-type"]').forEach(r => {
+                    r.checked = (r.value === req.requestType);
+                });
 
                 // Items
                 itemsContainer.innerHTML = '';
@@ -8200,6 +8294,8 @@
                     addStockRequestItemRow();
                 }
 
+                onStockRequestTypeChange();
+
                 // Customize Modal for Edit
                 if (modalTitle) modalTitle.innerHTML = '<ion-icon name="create-outline"></ion-icon> แก้ไขรายการเบิก';
                 if (submitBtn) {
@@ -8211,6 +8307,7 @@
             };
 
             window.updateStockRequestFull = async function (id) {
+                const requestType = getSelectedStockRequestType();
                 const title = document.getElementById('stock-request-title').value;
                 const rows = document.querySelectorAll('#stock-request-items-container > div');
                 const items = Array.from(rows).map(row => ({
@@ -8219,6 +8316,7 @@
                 }));
                 const note = document.getElementById('stock-request-note').value;
 
+                if (!requestType) return AppToast.success('กรุณาเลือกประเภทสินค้า (เครื่อง หรือ อุปกรณ์เสริม)', 'warning');
                 if (!title) return AppToast.success('กรุณาระบุชื่อรายการ', 'warning');
                 if (items.length === 0) return AppToast.success('กรุณาระบุสินค้าอย่างน้อย 1 รายการ', 'warning');
 
@@ -8229,7 +8327,7 @@
                             'Content-Type': 'application/json',
                             'Authorization': `Bearer ${localStorage.getItem('token')}`
                         },
-                        body: JSON.stringify({ title, items, note })
+                        body: JSON.stringify({ title, requestType, items, note })
                     });
 
                     if (res.ok) {
@@ -8246,7 +8344,7 @@
                         // Reset Modal to Create Mode
                         const submitBtn = document.querySelector('#stockRequestModal button[onclick^="updateStockRequestFull"]');
                         if (submitBtn) {
-                            submitBtn.innerText = 'บันทึกแจ้งเบิก';
+                            submitBtn.innerText = 'ส่งรายการแจ้งเบิก';
                             submitBtn.setAttribute('onclick', 'submitStockRequest()');
                         }
                     } else {
@@ -8281,6 +8379,7 @@
             };
 
             window.submitStockRequest = async function () {
+                const requestType = getSelectedStockRequestType();
                 const title = document.getElementById('stock-request-title').value;
                 const rows = document.querySelectorAll('#stock-request-items-container > div');
                 const items = Array.from(rows).map(row => ({
@@ -8289,6 +8388,7 @@
                 }));
                 const note = document.getElementById('stock-request-note').value;
 
+                if (!requestType) return AppToast.success('กรุณาเลือกประเภทสินค้า (เครื่อง หรือ อุปกรณ์เสริม)', 'warning');
                 if (!title) return AppToast.success('กรุณาระบุชื่อรายการ', 'warning');
 
                 try {
@@ -8298,7 +8398,7 @@
                             'Content-Type': 'application/json',
                             'Authorization': `Bearer ${localStorage.getItem('token')}`
                         },
-                        body: JSON.stringify({ title, items, note })
+                        body: JSON.stringify({ title, requestType, items, note })
                     });
                     if (res.ok) {
                         AppToast.success('ส่งรายการแจ้งเบิกสำเร็จแล้ว!');

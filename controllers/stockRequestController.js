@@ -9,7 +9,7 @@ exports.createStockRequest = async (req, res) => {
         console.log('[CreateStockRequest] Body:', JSON.stringify(req.body, null, 2));
         console.log('[CreateStockRequest] User:', JSON.stringify(req.user, null, 2));
 
-        const { title, items, note } = req.body;
+        const { title, items, note, requestType } = req.body;
 
         // 1. Validate Items
         if (!items || !Array.isArray(items) || items.length === 0) {
@@ -35,6 +35,7 @@ exports.createStockRequest = async (req, res) => {
             companyId: req.user.companyId || 'company_1_id', // Fallback for dev
             branch: userBranch,
             title: title || 'รายการแจ้งเบิกสินค้า',
+            requestType: requestType || '',
             createdBy: req.user._id || req.user.id, // Support both _id and id
             items: mappedItems,
             note: note || ''
@@ -83,9 +84,10 @@ exports.getManageStockRequests = async (req, res) => {
     try {
         let query = { companyId: req.user.companyId };
 
-        const { status, branch } = req.query;
+        const { status, branch, requestType } = req.query;
         if (status) query.status = status;
         if (branch) query.branch = branch;
+        if (requestType) query.requestType = requestType;
 
         const requests = await StockRequest.find(query)
             .populate('createdBy', 'name')
@@ -102,7 +104,7 @@ exports.getManageStockRequests = async (req, res) => {
 // @route   PUT /api/stock-requests/:id
 exports.updateStockRequest = async (req, res) => {
     try {
-        const { status, expectedArrival, trackingNumbers, fulfillmentMethod, title, items, note } = req.body;
+        const { status, expectedArrival, trackingNumbers, fulfillmentMethod, title, items, note, requestType } = req.body;
         const request = await StockRequest.findById(req.params.id);
 
         if (!request) {
@@ -138,9 +140,10 @@ exports.updateStockRequest = async (req, res) => {
         if (Array.isArray(trackingNumbers)) request.trackingNumbers = trackingNumbers;
         if (fulfillmentMethod) request.fulfillmentMethod = fulfillmentMethod;
 
-        // Content Updates (Title, Items, Note) - Only for Management/Stock
+        // Content Updates (Title, Items, Note, RequestType) - Only for Management/Stock
         if (isAdminOrManager || isStockOrPurchasing) {
             if (title) request.title = title;
+            if (requestType !== undefined) request.requestType = requestType;
             if (note !== undefined) request.note = note;
             if (items && Array.isArray(items)) {
                 request.items = items.map(item => {
@@ -228,6 +231,7 @@ exports.updateStockRequest = async (req, res) => {
                         companyId: request.companyId,
                         branch: request.branch,
                         title: request.title,
+                        requestType: request.requestType || '',
                         parentRequestId: request._id,
                         createdBy: request.createdBy,
                         items: backorderItems,
