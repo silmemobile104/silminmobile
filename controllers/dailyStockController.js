@@ -577,10 +577,10 @@ exports.getComparisonReport = async (req, res) => {
 // Helper Function สำหรับทำ Data Normalization แปลงชื่อรุ่นให้เป็นมาตรฐาน
 const normalizePhoneModel = (rawName) => {
     if (!rawName) return 'Unknown';
-    const lowerName = rawName.toLowerCase();
     
     // รบกวนนำ IMEI ในวงเล็บออกก่อน
     let cleanedName = rawName.replace(/\s*\(\d+\)\s*/g, '').trim();
+    const lowerName = cleanedName.toLowerCase();
 
     // ดักจับ iPad แยกต่างหาก ให้สกัดเฉพาะชื่อรุ่นหลักเหมือน iPhone
     if (lowerName.includes('ipad')) {
@@ -607,16 +607,17 @@ const normalizePhoneModel = (rawName) => {
         return clean.replace(/\s+/g, ' ').trim() || 'iPad';
     }
     
-    // Regex จับตัวเลขรุ่น (11-19) และอักษรต่อท้าย (pm, p, pro, plus, mini)
+    // Regex จับตัวเลขรุ่น (11-19) และอักษรต่อท้าย (pro max, pm, pro, plus, mini, p)
     // ใช้ Lookaround (?<!\d) และ (?!\d) ป้องกันการจับตัวเลขความจุเช่น 128 หรือ 256
-    const match = lowerName.match(/(?:iphone\s*)?(?<!\d)(1[1-9])(?!\d)\s*(pm|p|pro\s*max|pro|plus|mini)?/);
+    // เรียงคำเต็มก่อนตัวย่อ และใช้ (?![a-z]) ป้องกันตัว "p" ไปจับตัวอักษรแรกของคำอื่น เช่น Plus, Pro Max, Pink, Purple
+    const match = lowerName.match(/(?:iphone\s*)?(?<!\d)(1[1-9])(?!\d)\s*(?:(pro[\s-]*max|p\s*max|pm|pro|plus|mini|p)(?![a-z]))?/);
 
     if (match) {
         const number = match[1]; // ตัวเลขรุ่น เช่น "14", "15"
-        let suffix = match[2] || '';
+        let suffix = (match[2] || '').trim();
 
         // แปลงอักษรย่อให้เป็นชื่อมาตรฐาน
-        if (suffix === 'pm' || suffix === 'pro max') suffix = 'Pro Max';
+        if (suffix === 'pm' || /^pro[\s-]*max$/.test(suffix) || /^p\s*max$/.test(suffix)) suffix = 'Pro Max';
         else if (suffix === 'p' || suffix === 'pro') suffix = 'Pro';
         else if (suffix === 'plus') suffix = 'Plus';
         else if (suffix === 'mini') suffix = 'Mini';
