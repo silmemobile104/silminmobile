@@ -38,5 +38,6 @@ const activityLogSchema = new mongoose.Schema({
 activityLogSchema.index({ createdAt: -1 });
 activityLogSchema.index({ user: 1 });
 activityLogSchema.index({ module: 1 });
+activityLogSchema.index({ module: 1, action: 1, 'details.id': 1, createdAt: 1 });
 
 module.exports = mongoose.model('ActivityLog', activityLogSchema);

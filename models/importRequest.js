@@ -19,6 +19,34 @@ const ImportRequestSchema = new mongoose.Schema({
         enum: ['pending', 'importing', 'received', 'rejected'],
         default: 'pending'
     },
+    statusUpdatedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        default: null
+    },
+    statusUpdatedAt: {
+        type: Date,
+        default: null
+    },
+    statusHistory: [{
+        status: {
+            type: String,
+            enum: ['pending', 'importing', 'received', 'rejected', 'canceled']
+        },
+        updatedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'User',
+            default: null
+        },
+        updatedByName: {
+            type: String,
+            default: ''
+        },
+        updatedAt: {
+            type: Date,
+            default: Date.now
+        }
+    }],
     createdBy: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',
@@ -46,5 +74,10 @@ const ImportRequestSchema = new mongoose.Schema({
         default: Date.now
     }
 });
+
+// Compound indexes for fast paginated filtering & status aggregation
+ImportRequestSchema.index({ companyId: 1, type: 1, status: 1, createdAt: -1 });
+ImportRequestSchema.index({ companyId: 1, type: 1, branch: 1, status: 1, createdAt: -1 });
+ImportRequestSchema.index({ companyId: 1, type: 1, createdAt: -1 });
 
 module.exports = mongoose.model('ImportRequest', ImportRequestSchema);

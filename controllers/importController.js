@@ -1,4 +1,5 @@
 const ImportRequest = require('../models/importRequest');
+const ActivityLog = require('../models/activityLog');
 const { logActivity } = require('../utils/logger'); // Activity Log
 const ProductCatalog = require('../models/productCatalog');
 const xlsx = require('xlsx');
@@ -112,63 +113,170 @@ exports.getProductCatalog = async (req, res) => {
 // @desc    Get import requests (with Pagination & Search)
 exports.getImports = async (req, res) => {
     try {
-        const keepingRoles = ['admin', 'manager', 'executive'];
         const isStock = (req.user.department || '').includes('Store') ||
             (req.user.department || '').includes('Stock') ||
             (req.user.department || '').includes('สต๊อก');
 
-        let query = { companyId: req.user.companyId };
+        // Base filter (all filters except status) used for both data query and status badge counts
+        const baseQuery = { companyId: req.user.companyId };
 
         // 1. Filters
         if (req.query.type) {
             if (req.query.type === 'accessory' || req.query.type === 'accessories') {
-                query.type = { $in: ['accessory', 'accessories'] };
+                baseQuery.type = { $in: ['accessory', 'accessories'] };
             } else {
-                query.type = req.query.type;
+                baseQuery.type = req.query.type;
             }
         }
         if (req.query.branch && req.query.branch !== 'all') {
-            query.branch = req.query.branch;
-        }
-        if (req.query.status && req.query.status !== 'all') {
-            query.status = req.query.status;
+            baseQuery.branch = req.query.branch;
         }
 
-        // 2. Date Filter
+        // 2. Date Filter (Asia/Bangkok +07:00)
         if (req.query.startDate || req.query.endDate) {
-            query.createdAt = {};
-            if (req.query.startDate) {
-                const start = new Date(req.query.startDate);
-                start.setHours(0, 0, 0, 0);
-                query.createdAt.$gte = start;
-            }
-            if (req.query.endDate) {
-                const end = new Date(req.query.endDate);
-                end.setHours(23, 59, 59, 999);
-                query.createdAt.$lte = end;
+            const parseBangkokDateBoundary = (dateStr, isEnd) => {
+                const trimmed = String(dateStr || '').trim();
+                if (!trimmed) return null;
+                if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+                    return new Date(`${trimmed}T${isEnd ? '23:59:59.999' : '00:00:00.000'}+07:00`);
+                }
+                const d = new Date(trimmed);
+                if (isNaN(d.getTime())) return null;
+                if (isEnd) d.setHours(23, 59, 59, 999);
+                else d.setHours(0, 0, 0, 0);
+                return d;
+            };
+
+            const start = parseBangkokDateBoundary(req.query.startDate, false);
+            const end = parseBangkokDateBoundary(req.query.endDate, true);
+            if (start || end) {
+                baseQuery.createdAt = {};
+                if (start) baseQuery.createdAt.$gte = start;
+                if (end) baseQuery.createdAt.$lte = end;
             }
         }
 
         // 3. Role-based access
         if (req.user.role === 'staff' && !isStock) {
-            query.$or = [
+            baseQuery.$or = [
                 { branch: req.user.branch },
                 { createdBy: req.user._id }
             ];
         }
 
+        // Build query with status filter
+        const requestedStatus = req.query.status && req.query.status !== 'all' ? req.query.status : 'all';
+        const query = { ...baseQuery };
+        if (requestedStatus !== 'all') {
+            if (requestedStatus === 'rejected') {
+                query.status = { $in: ['rejected', 'canceled'] };
+            } else {
+                query.status = requestedStatus;
+            }
+        }
+
         // 4. Pagination
-        const page = parseInt(req.query.page, 10) || 1;
-        const limit = parseInt(req.query.limit, 10) || 20; // Default 20
+        const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+        const limit = Math.max(1, parseInt(req.query.limit, 10) || 20); // Default 20
         const startIndex = (page - 1) * limit;
 
-        const total = await ImportRequest.countDocuments(query);
+        // Run paginated lean query & status aggregation in parallel
+        const [imports, statusAgg] = await Promise.all([
+            ImportRequest.find(query)
+                .populate('createdBy', 'name')
+                .populate('statusUpdatedBy', 'name username')
+                .populate('statusHistory.updatedBy', 'name username')
+                .sort({ createdAt: -1 })
+                .skip(startIndex)
+                .limit(limit)
+                .lean(),
+            ImportRequest.aggregate([
+                { $match: baseQuery },
+                {
+                    $group: {
+                        _id: { $ifNull: ['$status', 'pending'] },
+                        count: { $sum: 1 }
+                    }
+                }
+            ])
+        ]);
 
-        const imports = await ImportRequest.find(query)
-            .populate('createdBy', 'name')
-            .sort({ createdAt: -1 })
-            .skip(startIndex)
-            .limit(limit);
+        // Optional fallback from ActivityLog for historical records (only for current page items lacking statusHistory)
+        if (req.query.includeStatusHistory === 'true' && imports.length > 0) {
+            const needFallbackIds = imports
+                .filter(it => !Array.isArray(it.statusHistory) || it.statusHistory.length === 0)
+                .map(it => String(it._id));
+
+            if (needFallbackIds.length > 0) {
+                try {
+                    const logs = await ActivityLog.find({
+                        module: 'Import',
+                        action: 'UPDATE',
+                        'details.id': { $in: needFallbackIds },
+                        'details.status': { $exists: true }
+                    })
+                        .populate('user', 'name username')
+                        .sort({ createdAt: 1 })
+                        .lean();
+
+                    const logsByImportId = new Map();
+                    for (const log of logs) {
+                        const impId = String(log.details?.id || '');
+                        if (!impId) continue;
+                        if (!logsByImportId.has(impId)) logsByImportId.set(impId, []);
+                        logsByImportId.get(impId).push({
+                            status: log.details.status,
+                            updatedBy: log.user || null,
+                            updatedByName: log.user?.name || log.user?.username || '',
+                            updatedAt: log.createdAt
+                        });
+                    }
+
+                    for (const imp of imports) {
+                        const existing = Array.isArray(imp.statusHistory) ? imp.statusHistory : [];
+                        if (existing.length === 0) {
+                            const fallbackHistory = logsByImportId.get(String(imp._id)) || [];
+                            imp.statusHistory = fallbackHistory;
+                            if (fallbackHistory.length > 0 && !imp.statusUpdatedBy) {
+                                const latest = fallbackHistory[fallbackHistory.length - 1];
+                                imp.statusUpdatedBy = latest.updatedBy || (latest.updatedByName ? { name: latest.updatedByName } : null);
+                                imp.statusUpdatedAt = latest.updatedAt || null;
+                            }
+                        }
+                    }
+                } catch (logErr) {
+                    console.error('Import status history fallback error:', logErr.message);
+                }
+            }
+        }
+
+        const statusCounts = {
+            all: 0,
+            pending: 0,
+            importing: 0,
+            received: 0,
+            rejected: 0
+        };
+
+        for (const row of statusAgg) {
+            const key = row._id || 'pending';
+            const c = row.count || 0;
+            statusCounts.all += c;
+            if (key === 'canceled' || key === 'rejected') {
+                statusCounts.rejected += c;
+            } else if (statusCounts[key] !== undefined) {
+                statusCounts[key] += c;
+            }
+        }
+
+        let total;
+        if (requestedStatus === 'all') {
+            total = statusCounts.all;
+        } else if (statusCounts[requestedStatus] !== undefined) {
+            total = statusCounts[requestedStatus];
+        } else {
+            total = await ImportRequest.countDocuments(query);
+        }
 
         res.status(200).json({
             success: true,
@@ -176,6 +284,7 @@ exports.getImports = async (req, res) => {
             total,
             page,
             totalPages: Math.ceil(total / limit),
+            statusCounts,
             data: imports
         });
 
@@ -314,8 +423,28 @@ exports.updateImportStatus = async (req, res) => {
             return res.status(404).json({ message: 'Request not found' });
         }
 
+        const now = new Date();
+        const updaterId = req.user._id || req.user.id || null;
+        const updaterName = req.user.name || req.user.username || '';
+
         importRequest.status = status;
+        importRequest.statusUpdatedBy = updaterId;
+        importRequest.statusUpdatedAt = now;
+        if (!Array.isArray(importRequest.statusHistory)) {
+            importRequest.statusHistory = [];
+        }
+        importRequest.statusHistory.push({
+            status,
+            updatedBy: updaterId,
+            updatedByName: updaterName,
+            updatedAt: now
+        });
+
         await importRequest.save();
+        await importRequest.populate([
+            { path: 'statusUpdatedBy', select: 'name username' },
+            { path: 'statusHistory.updatedBy', select: 'name username' }
+        ]);
         await logActivity(req, 'UPDATE', 'Import', `อัปเดตสถานะนำเข้าเป็น "${status}"`, { id: req.params.id, status });
         res.status(200).json(importRequest);
     } catch (error) {
@@ -452,7 +581,9 @@ exports.updateImport = async (req, res) => {
 exports.getImportById = async (req, res) => {
     try {
         const importRequest = await ImportRequest.findById(req.params.id)
-            .populate('createdBy', 'name');
+            .populate('createdBy', 'name')
+            .populate('statusUpdatedBy', 'name username')
+            .populate('statusHistory.updatedBy', 'name username');
 
         if (!importRequest) {
             return res.status(404).json({ message: 'Request not found' });

@@ -1794,15 +1794,15 @@
                         </div>
                     </div>
 
-                    <!-- Toolbar: Search, Branch, Status Filters -->
+                    <!-- Toolbar: Search, Branch, Date Range, Status Filters -->
                     <div
-                        class="bg-white/50 backdrop-blur-md p-6 rounded-[2rem] border border-white/50 shadow-lg shadow-slate-200/40 flex flex-col lg:flex-row gap-6">
-                        <!-- Filters Left: Branch & Search (Can be expanded if needed) -->
-                        <div class="flex flex-col sm:flex-row gap-4 flex-1">
-                            <div class="relative group flex-1 sm:max-w-[240px]">
+                        class="bg-white/50 backdrop-blur-md p-6 rounded-[2rem] border border-white/50 shadow-lg shadow-slate-200/40 flex flex-col gap-4">
+                        <!-- Filters Row: Branch, Date Range, Refresh -->
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div class="relative group flex-1 min-w-[200px] sm:max-w-[240px]">
                                 <ion-icon name="business-outline"
                                     class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors z-10"></ion-icon>
-                                <select id="stock-import-branch-filter" onchange="fetchStockImports()"
+                                <select id="stock-import-branch-filter" onchange="onStockImportBranchChange(this.value)"
                                     class="w-full pl-11 pr-10 py-3 rounded-2xl border border-slate-200 bg-white text-sm font-black text-slate-700 focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none cursor-pointer hover:border-indigo-300 transition-all shadow-sm appearance-none">
                                     <option value="all">ทุกสาขา</option>
                                     <!-- Branches populated by JS -->
@@ -1810,6 +1810,33 @@
                                 <ion-icon name="chevron-down-outline"
                                     class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-300 pointer-events-none text-xs"></ion-icon>
                             </div>
+
+                            <!-- Date Range Filter -->
+                            <div
+                                class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm w-full sm:w-auto">
+                                <div class="relative flex-1 sm:w-40">
+                                    <ion-icon name="calendar-outline"
+                                        class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none z-10"></ion-icon>
+                                    <input type="date" id="stock-import-start-date"
+                                        onchange="onStockImportDateChange('start')" title="วันที่เริ่มต้น"
+                                        class="w-full pl-9 pr-2.5 py-2 rounded-xl border border-transparent bg-slate-50 focus:bg-white focus:border-indigo-300 text-xs font-bold text-slate-700 outline-none transition-all">
+                                </div>
+                                <span class="text-slate-400 text-xs font-bold px-0.5">ถึง</span>
+                                <div class="relative flex-1 sm:w-40">
+                                    <ion-icon name="calendar-outline"
+                                        class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none z-10"></ion-icon>
+                                    <input type="date" id="stock-import-end-date"
+                                        onchange="onStockImportDateChange('end')" title="วันที่สิ้นสุด"
+                                        class="w-full pl-9 pr-2.5 py-2 rounded-xl border border-transparent bg-slate-50 focus:bg-white focus:border-indigo-300 text-xs font-bold text-slate-700 outline-none transition-all">
+                                </div>
+                                <button type="button" id="stock-import-clear-date"
+                                    onclick="clearStockImportDateFilter()" title="ล้างช่วงวันที่"
+                                    class="hidden px-2.5 py-2 rounded-xl text-xs font-bold text-rose-500 hover:bg-rose-50 transition-colors items-center gap-1 whitespace-nowrap">
+                                    <ion-icon name="close-circle" class="text-base"></ion-icon>
+                                    <span>ล้าง</span>
+                                </button>
+                            </div>
+
                             <button onclick="fetchStockImports()"
                                 class="px-6 py-3 bg-slate-900 text-white rounded-2xl font-black text-sm hover:bg-indigo-950 transition-all active:scale-95 flex items-center justify-center gap-2 shadow-lg shadow-slate-900/10">
                                 <ion-icon name="refresh-outline" class="text-lg"></ion-icon>
@@ -1817,8 +1844,8 @@
                             </button>
                         </div>
 
-                        <!-- Status Filter Tabs (Right) -->
-                        <div class="flex flex-wrap gap-2 p-1.5 bg-slate-50/50 rounded-2xl border border-slate-100/50">
+                        <!-- Status Filter Tabs -->
+                        <div class="flex flex-wrap gap-2 p-1.5 bg-slate-50/50 rounded-2xl border border-slate-100/50 w-fit">
                             <button onclick="filterStockImports('all')" id="btn-stock-all"
                                 class="px-4 py-2 rounded-xl text-xs font-black transition-all bg-white shadow-sm ring-1 ring-black/5 text-indigo-600">
                                 ทั้งหมด <span id="count-stock-all" class="ml-1.5 opacity-60">0</span>
@@ -1909,7 +1936,7 @@
 
                     <!-- Pagination -->
                     <div id="stock-pagination"
-                        class="hidden bg-white/70 backdrop-blur-md p-6 rounded-3xl border border-white shadow-lg flex flex-col md:flex-row justify-between items-center gap-4">
+                        class="hidden bg-white/70 backdrop-blur-md p-6 rounded-3xl border border-white shadow-lg flex-col md:flex-row justify-between items-center gap-4">
                         <div class="text-[10px] font-black text-slate-400 uppercase tracking-widest">
                             Showing <span id="pagination-info-start" class="text-slate-800">0</span> - <span
                                 id="pagination-info-end" class="text-slate-800">0</span>
@@ -1978,6 +2005,32 @@
 
                     <!-- Filters Group -->
                     <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                        <!-- Date Range Filter -->
+                        <div
+                            class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm w-full sm:w-auto">
+                            <div class="relative flex-1 sm:w-40">
+                                <ion-icon name="calendar-outline"
+                                    class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none z-10"></ion-icon>
+                                <input type="date" id="import-start-date" onchange="onImportDateChange('start')"
+                                    title="วันที่เริ่มต้น"
+                                    class="w-full pl-9 pr-2.5 py-2 rounded-xl border border-transparent bg-slate-50 focus:bg-white focus:border-emerald-300 text-xs font-bold text-slate-700 outline-none transition-all">
+                            </div>
+                            <span class="text-slate-400 text-xs font-bold px-0.5">ถึง</span>
+                            <div class="relative flex-1 sm:w-40">
+                                <ion-icon name="calendar-outline"
+                                    class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none z-10"></ion-icon>
+                                <input type="date" id="import-end-date" onchange="onImportDateChange('end')"
+                                    title="วันที่สิ้นสุด"
+                                    class="w-full pl-9 pr-2.5 py-2 rounded-xl border border-transparent bg-slate-50 focus:bg-white focus:border-emerald-300 text-xs font-bold text-slate-700 outline-none transition-all">
+                            </div>
+                            <button type="button" id="import-clear-date" onclick="clearImportDateFilter()"
+                                title="ล้างช่วงวันที่"
+                                class="hidden px-2.5 py-2 rounded-xl text-xs font-bold text-rose-500 hover:bg-rose-50 transition-colors items-center gap-1 whitespace-nowrap">
+                                <ion-icon name="close-circle" class="text-base"></ion-icon>
+                                <span>ล้าง</span>
+                            </button>
+                        </div>
+
                         <!-- Status Filter -->
                         <div class="relative group w-full sm:w-48">
                             <ion-icon name="funnel-outline"
@@ -2807,13 +2860,22 @@
                         </h4>
                         <div id="detail-items-summary-list" class="space-y-2"></div>
                     </div>
+                    <div id="detail-status-history" class="mt-6">
+                        <h4 class="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
+                            <ion-icon name="time-outline" class="text-indigo-500 text-lg"></ion-icon> ประวัติการอัปเดตสถานะ
+                        </h4>
+                        <div id="detail-status-history-list" class="space-y-2"></div>
+                    </div>
                 </div>
 
                 <!-- Footer Actions -->
                 <div class="p-6 border-t border-slate-100 bg-slate-50/30">
-                    <div class="flex items-center justify-between mb-4">
-                        <span class="text-sm font-bold text-slate-600">สถานะปัจจุบัน:</span>
-                        <span id="detail-current-status" class="px-3 py-1 rounded-full text-xs font-bold">...</span>
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <span class="text-sm font-bold text-slate-600 shrink-0">สถานะปัจจุบัน:</span>
+                        <div class="flex flex-col items-end">
+                            <span id="detail-current-status" class="px-3 py-1 rounded-full text-xs font-bold">...</span>
+                            <span id="detail-current-status-meta" class="text-[11px] text-slate-400 font-medium mt-1 hidden"></span>
+                        </div>
                     </div>
 
                     <div id="detail-manage-actions"
@@ -6378,9 +6440,23 @@
                     if (emptyState) emptyState.classList.add('hidden');
                 }
 
+                function getStockThumbUrl(rawPath) {
+                    if (!rawPath) return 'image/placeholder.jpg';
+                    const fullUrl = rawPath.startsWith('http') ? rawPath : `${SERVER_URL.replace('/api', '')}/${rawPath}`;
+                    if (
+                        /^https?:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//i.test(fullUrl) &&
+                        !/\/image\/upload\/[^/]*(?:w_|q_auto|f_auto)/i.test(fullUrl) &&
+                        !/\.(pdf|xlsx|xls|csv|doc|docx)(\?|$)/i.test(fullUrl)
+                    ) {
+                        return fullUrl.replace(/(\/image\/upload\/)/i, '$1w_480,c_limit,q_auto,f_auto/');
+                    }
+                    return fullUrl;
+                }
+
                 // Render based on current mode
                 if (currentStockImportType === 'phone') {
                     // --- RENDER TABLE ---
+                    const phoneFragment = document.createDocumentFragment();
                     data.forEach(item => {
                         const date = new Date(item.createdAt).toLocaleDateString('th-TH', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
                         const branch = item.branch || '-';
@@ -6420,6 +6496,7 @@
 
                         // Status Badge Logic
                         const statusBadge = getStockStatusBadge(item.status);
+                        const latestUpdaterHtml = renderStockLatestStatusUpdater(item, 'table');
 
                         // Action Buttons Logic
                         let actionsHtml = `<div class="flex items-center justify-end gap-1">`;
@@ -6477,16 +6554,19 @@
                             <td class="px-6 py-4 text-sm">${fileLink}</td>
                             <td class="px-6 py-4 text-center">
                                 ${canUpdate ? `<button onclick="event.stopPropagation(); openStatusModal('${item._id}', '${item.status}')" class="hover:scale-105 active:scale-95 transition-transform">${statusBadge}</button>` : `<div class="cursor-default opacity-90">${statusBadge}</div>`}
+                                ${latestUpdaterHtml}
                             </td>
                              <td class="px-6 py-4 text-right">
                                 ${actionsHtml}
                             </td>
                         `;
-                        phoneTbody.appendChild(tr);
+                        phoneFragment.appendChild(tr);
                     });
+                    if (phoneTbody) phoneTbody.appendChild(phoneFragment);
 
                 } else {
                     // --- RENDER GRID (ACCESSORIES) ---
+                    const accFragment = document.createDocumentFragment();
                     data.forEach(item => {
                         const date = new Date(item.createdAt).toLocaleDateString('th-TH', { day: '2-digit', month: '2-digit' });
                         const branch = item.branch || 'Unknown';
@@ -6495,17 +6575,15 @@
                         if (itemsCount > 1 && !item.details?.billName) title = `บิลรวม (${itemsCount} รายการ)`;
                         const summaryHtml = renderSummaryBadges(item.details, 2);
 
-                        // Image
-                        let imgUrl = 'image/placeholder.jpg'; // Path placeholder
+                        // Optimized Thumbnail Image for Grid Card (full resolution still shown in detail modal)
+                        let imgUrl = 'image/placeholder.jpg';
                         if (item.files && item.files.length > 0) {
-                            const rawPath = item.files[0];
-                            imgUrl = rawPath.startsWith('http') ? rawPath : `${SERVER_URL.replace('/api', '')}/${rawPath}`;
-                        } else {
-                            // Fallback icon
+                            imgUrl = getStockThumbUrl(item.files[0]);
                         }
 
                         // Status
                         const statusBadge = getStockStatusBadge(item.status);
+                        const accUpdaterHtml = renderStockLatestStatusUpdater(item, 'card');
 
                         const card = document.createElement('div');
                         card.className = "bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden cursor-pointer group flex flex-col h-full";
@@ -6516,7 +6594,7 @@
 
                         card.innerHTML = `
                             <div class="relative h-48 bg-slate-100 overflow-hidden">
-                                <img src="${imgUrl}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy" onerror="this.src='https://placehold.co/400x300?text=No+Image'">
+                                <img src="${imgUrl}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy" decoding="async" onerror="this.src='https://placehold.co/400x300?text=No+Image'">
                                 <div class="absolute top-3 left-3">
                                     <span class="px-2 py-1 bg-white/90 backdrop-blur-sm rounded-lg text-xs font-bold text-slate-700 shadow-sm flex items-center gap-1">
                                         <ion-icon name="storefront"></ion-icon> ${branch}
@@ -6531,9 +6609,10 @@
                             <div class="p-5 flex-1 flex flex-col">
                                 <h4 class="font-bold text-slate-800 text-lg mb-1 line-clamp-1">เลขที่บิล : ${title}</h4>
                                 ${summaryHtml}
-                                <p class="text-sm text-slate-500 mb-4 flex items-center gap-1">
+                                <p class="text-sm text-slate-500 mb-2 flex items-center gap-1">
                                     <ion-icon name="person-circle-outline"></ion-icon> ${item.createdBy?.name || '-'}
                                 </p>
+                                ${accUpdaterHtml}
                                  <div class="mt-auto flex items-center justify-between pt-4 border-t border-slate-50">
                                    <div class="flex items-center gap-2">
                                        ${statusBadge}
@@ -6554,14 +6633,79 @@
                                 </div>
                             </div>
                         `;
-                        accGrid.appendChild(card);
+                        accFragment.appendChild(card);
                     });
+                    if (accGrid) accGrid.appendChild(accFragment);
                 }
 
-                // Update Dashboard Stats (Simple Client-side count based on loaded data - ideal for 'All')
-                // Note: If filters strictly limit data, these stats will only reflect filtered data.
-                // Ideal solution: Separate stats API. For now, we update specific stats if we are in 'all' mode.
                 updateStockStatsUI(data);
+            }
+
+            function escapeStockHtml(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function formatStockStatusDateTime(dateVal) {
+                if (!dateVal) return '';
+                const d = new Date(dateVal);
+                if (isNaN(d.getTime())) return '';
+                const datePart = d.toLocaleDateString('th-TH', { day: '2-digit', month: '2-digit', year: '2-digit' });
+                const timePart = d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+                return `${datePart} ${timePart} น.`;
+            }
+
+            function getStockLatestStatusUpdater(item) {
+                if (!item) return null;
+                const history = Array.isArray(item.statusHistory) ? item.statusHistory : [];
+                const lastEntry = history.length > 0 ? history[history.length - 1] : null;
+                const name = (
+                    item.statusUpdatedBy?.name ||
+                    item.statusUpdatedBy?.username ||
+                    lastEntry?.updatedBy?.name ||
+                    lastEntry?.updatedBy?.username ||
+                    lastEntry?.updatedByName ||
+                    ''
+                ).trim();
+                const updatedAt = item.statusUpdatedAt || lastEntry?.updatedAt || null;
+                if (!name && !updatedAt) return null;
+                return {
+                    name: name || '-',
+                    updatedAt,
+                    historyCount: history.length
+                };
+            }
+
+            function renderStockLatestStatusUpdater(item, variant = 'table') {
+                const info = getStockLatestStatusUpdater(item);
+                if (!info) return '';
+                const safeName = escapeStockHtml(info.name);
+                const timeStr = formatStockStatusDateTime(info.updatedAt);
+
+                if (variant === 'card') {
+                    return `
+                        <div class="text-[11px] text-slate-500 bg-slate-50 border border-slate-100 rounded-xl px-2.5 py-1.5 mb-3 flex items-center gap-1.5">
+                            <ion-icon name="checkmark-done-outline" class="text-indigo-500 shrink-0 text-sm"></ion-icon>
+                            <span class="truncate" title="อัปเดตสถานะล่าสุดโดย ${safeName}${timeStr ? ' (' + timeStr + ')' : ''}">
+                                อัปเดตโดย: <b class="text-slate-700">${safeName}</b>${timeStr ? ` <span class="text-slate-400">(${timeStr})</span>` : ''}
+                            </span>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="mt-1.5 flex flex-col items-center gap-0.5 text-[10px] leading-tight">
+                        <span class="text-slate-500 font-semibold max-w-[150px] truncate" title="อัปเดตสถานะโดย ${safeName}">
+                            โดย ${safeName}
+                        </span>
+                        ${timeStr ? `<span class="text-[9px] text-slate-400">${timeStr}</span>` : ''}
+                        ${info.historyCount > 1 ? `<span class="text-[9px] text-indigo-500 font-bold">ประวัติ ${info.historyCount} ขั้นตอน</span>` : ''}
+                    </div>
+                `;
             }
 
             function getStockStatusBadge(status) {
@@ -6572,23 +6716,25 @@
                 return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 ring-1 ring-slate-500/20">${status}</span>`;
             }
 
-            function updateStockStatsUI(data) {
-                if (currentStockFilter !== 'all') return; // Don't update global stats if filtered
+            function updateStockStatsUI(data, serverCounts = null) {
+                const counts = serverCounts || {
+                    all: Array.isArray(data) ? data.length : 0,
+                    pending: Array.isArray(data) ? data.filter(i => i.status === 'pending').length : 0,
+                    importing: Array.isArray(data) ? data.filter(i => i.status === 'importing').length : 0,
+                    received: Array.isArray(data) ? data.filter(i => i.status === 'received').length : 0
+                };
 
-                const all = data.length;
-                const pending = data.filter(i => i.status === 'pending').length;
-                const importing = data.filter(i => i.status === 'importing').length;
-                const received = data.filter(i => i.status === 'received').length;
+                if (!serverCounts && currentStockFilter !== 'all') return;
 
                 const anim = (id, val) => {
                     const el = document.getElementById(id);
                     if (el) el.textContent = val;
                 };
 
-                anim('stat-stock-all', all);
-                anim('stat-stock-pending', pending);
-                anim('stat-stock-importing', importing);
-                anim('stat-stock-received', received); // (*** New ***)
+                anim('stat-stock-all', counts.all);
+                anim('stat-stock-pending', counts.pending);
+                anim('stat-stock-importing', counts.importing);
+                anim('stat-stock-received', counts.received);
             }
 
             window.changeStockPage = function (delta) {
@@ -6596,6 +6742,8 @@
                 if (newPage >= 1 && newPage <= currentStockTotalPages) {
                     currentStockPage = newPage;
                     fetchStockImports();
+                    const viewEl = document.getElementById('stock-import-view');
+                    if (viewEl) viewEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
             };
 
@@ -6605,6 +6753,7 @@
 
                 if (meta.total > 0) {
                     paginationEl.classList.remove('hidden');
+                    paginationEl.classList.add('flex');
 
                     const start = (meta.page - 1) * currentStockLimit + 1;
                     const end = Math.min(meta.page * currentStockLimit, meta.total);
@@ -6621,88 +6770,113 @@
                     if (btnNext) btnNext.disabled = (meta.page >= meta.totalPages);
                 } else {
                     paginationEl.classList.add('hidden');
+                    paginationEl.classList.remove('flex');
                 }
             }
 
-            async function fetchStockImports() {
-                try {
-                    // Fetch ALL items for the current type/branch to calculate counts
-                    // Remove page/limit restrictions (effectively) and status filter from URL
-                    let url = `${SERVER_URL}/imports?t=${Date.now()}`;
-                    url += `&page=1&limit=9999`;
+            let stockImportsAbortController = null;
+            let stockImportsRequestSeq = 0;
 
-                    if (currentStockImportType && currentStockImportType !== 'all') {
-                        url += `&type=${currentStockImportType}`;
+            async function fetchStockImports() {
+                const requestSeq = ++stockImportsRequestSeq;
+                if (stockImportsAbortController) {
+                    try { stockImportsAbortController.abort(); } catch (_) { }
+                }
+                stockImportsAbortController = new AbortController();
+
+                try {
+                    // Sync branch state with select element so it never drifts
+                    const branchSelectEl = document.getElementById('stock-import-branch-filter');
+                    if (branchSelectEl) {
+                        currentStockBranch = branchSelectEl.value || 'all';
                     }
 
-                    // Branch filter still applies Server-Side? 
-                    // Yes, we only want counts for the selected branch.
-                    if (currentStockBranch !== 'all') {
+                    const effectiveFilter = currentStockFilter || 'all';
+                    let url = `${SERVER_URL}/imports?t=${Date.now()}`;
+                    url += `&page=${currentStockPage}&limit=${currentStockLimit}&includeStatusHistory=true`;
+
+                    if (currentStockImportType && currentStockImportType !== 'all') {
+                        url += `&type=${encodeURIComponent(currentStockImportType)}`;
+                    }
+
+                    if (currentStockBranch && currentStockBranch !== 'all') {
                         url += `&branch=${encodeURIComponent(currentStockBranch)}`;
                     }
 
-                    // Verify Date Filters are REMOVED from logic
-                    // (Old logic removed)
+                    if (effectiveFilter !== 'all') {
+                        url += `&status=${encodeURIComponent(effectiveFilter)}`;
+                    }
+
+                    // Date Range Filter
+                    const startDate = document.getElementById('stock-import-start-date')?.value || '';
+                    const endDate = document.getElementById('stock-import-end-date')?.value || '';
+                    if (startDate) url += `&startDate=${encodeURIComponent(startDate)}`;
+                    if (endDate) url += `&endDate=${encodeURIComponent(endDate)}`;
+
+                    const clearDateBtn = document.getElementById('stock-import-clear-date');
+                    if (clearDateBtn) {
+                        const hasDate = Boolean(startDate || endDate);
+                        clearDateBtn.classList.toggle('hidden', !hasDate);
+                        clearDateBtn.classList.toggle('flex', hasDate);
+                    }
 
                     if (document.getElementById('stock-loading')) document.getElementById('stock-loading').classList.remove('hidden');
 
                     const res = await fetch(url, {
-                        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                        signal: stockImportsAbortController.signal
                     });
                     if (!res.ok) throw new Error('Failed to fetch');
 
                     const responseData = await res.json();
-                    // Since we requested limit=9999, 'data' should be all items (or fallback to array)
-                    const allItems = Array.isArray(responseData) ? responseData : (responseData.data || []);
-                    allStockImportsData = allItems;
+                    if (requestSeq !== stockImportsRequestSeq) return; // Ignore stale response
 
-                    // 1. Calculate Counts
-                    const counts = {
-                        all: allItems.length,
-                        pending: 0,
-                        importing: 0,
-                        received: 0,
-                        rejected: 0
+                    const pageItems = Array.isArray(responseData) ? responseData : (responseData.data || []);
+                    const total = typeof responseData.total === 'number' ? responseData.total : pageItems.length;
+                    const totalPages = Math.max(1, responseData.totalPages || Math.ceil(total / currentStockLimit) || 1);
+
+                    // If current page became empty after deleting/updating status on a later page, jump to last valid page
+                    if (pageItems.length === 0 && currentStockPage > 1 && total > 0) {
+                        currentStockPage = totalPages;
+                        return fetchStockImports();
+                    }
+
+                    allStockImportsData = pageItems;
+                    currentStockTotalPages = totalPages;
+
+                    // 1. Update Status Badges using server-side aggregate counts
+                    const counts = responseData.statusCounts || {
+                        all: total,
+                        pending: pageItems.filter(i => (i.status || 'pending') === 'pending').length,
+                        importing: pageItems.filter(i => i.status === 'importing').length,
+                        received: pageItems.filter(i => i.status === 'received').length,
+                        rejected: pageItems.filter(i => i.status === 'rejected' || i.status === 'canceled').length
                     };
 
-                    allItems.forEach(item => {
-                        const s = item.status || 'pending';
-                        if (counts[s] !== undefined) {
-                            counts[s]++;
-                        } else {
-                            // Map unknown or 'canceled' to rejected if needed?
-                            // Assuming 'rejected' is the key in DB if dropdown had it.
-                            if (s === 'canceled') counts.rejected++; // Fallback
-                        }
-                    });
-
-                    // 2. Update Badges
                     Object.keys(counts).forEach(key => {
                         const badge = document.getElementById(`count-stock-${key}`);
                         if (badge) {
                             badge.textContent = counts[key];
-                            badge.classList.remove('hidden');
-                            if (counts[key] === 0) badge.classList.add('hidden');
+                            badge.classList.toggle('hidden', counts[key] === 0);
                         }
                     });
 
-                    // 3. Client-Side Filtering
-                    const effectiveFilter = currentStockFilter || 'all';
-                    const filteredData = effectiveFilter === 'all'
-                        ? allItems
-                        : allItems.filter(item => item.status === effectiveFilter);
-
-                    // 4. Update UI
-                    // Hide pagination as we are showing all
-                    const paginationEl = document.getElementById('stock-pagination');
-                    if (paginationEl) paginationEl.classList.add('hidden');
-
-                    renderStockImportTable(filteredData);
+                    // 2. Render Current Page & Pagination Bar
+                    renderStockImportTable(pageItems);
+                    updateStockStatsUI(pageItems, counts);
+                    updatePaginationUI({
+                        total,
+                        page: responseData.page || currentStockPage,
+                        totalPages
+                    });
 
                 } catch (err) {
+                    if (err && err.name === 'AbortError') return;
                     console.error('Fetch Stock Import Error:', err);
                 } finally {
-                    if (document.getElementById('stock-loading')) document.getElementById('stock-loading').classList.add('hidden');
+                    if (requestSeq === stockImportsRequestSeq && document.getElementById('stock-loading')) {
+                        document.getElementById('stock-loading').classList.add('hidden');
+                    }
                 }
             }
 
@@ -6740,6 +6914,7 @@
 
             function filterStockImports(status, doFetch = true) {
                 currentStockFilter = status;
+                currentStockPage = 1;
 
                 // Update Hidden Input
                 const hiddenInput = document.getElementById('stock-import-status-filter');
@@ -6811,23 +6986,43 @@
                 if (doFetch) fetchStockImports();
             }
 
+            function onStockImportBranchChange(branch) {
+                currentStockBranch = branch || 'all';
+                currentStockPage = 1;
+                fetchStockImports();
+            }
+
+            function onStockImportDateChange(changedField) {
+                const startEl = document.getElementById('stock-import-start-date');
+                const endEl = document.getElementById('stock-import-end-date');
+                if (startEl && endEl && startEl.value && endEl.value && startEl.value > endEl.value) {
+                    if (changedField === 'start') endEl.value = startEl.value;
+                    else startEl.value = endEl.value;
+                }
+                currentStockPage = 1;
+                fetchStockImports();
+            }
+
+            function clearStockImportDateFilter() {
+                const startEl = document.getElementById('stock-import-start-date');
+                const endEl = document.getElementById('stock-import-end-date');
+                if (startEl) startEl.value = '';
+                if (endEl) endEl.value = '';
+                currentStockPage = 1;
+                fetchStockImports();
+            }
+
             // Expose Stock Functions to Window
             window.filterStockImports = filterStockImports;
             window.fetchStockImports = fetchStockImports;
+            window.onStockImportBranchChange = onStockImportBranchChange;
+            window.onStockImportDateChange = onStockImportDateChange;
+            window.clearStockImportDateFilter = clearStockImportDateFilter;
             window.openStatusModal = openStatusModal;
             window.filterStockType = filterStockType;
             window.updateStockStatusFromModal = updateStockStatusFromModal;
             window.openImportDetailModal = openImportDetailModal;
             window.exportImportToExcel = exportImportToExcel;
-
-            // [New] Branch Filter Listener
-            const stockBranchSelect = document.getElementById('stock-import-branch-filter');
-            if (stockBranchSelect) {
-                stockBranchSelect.addEventListener('change', (e) => {
-                    currentStockBranch = e.target.value;
-                    fetchStockImports();
-                });
-            }
 
             // Status Modal Selection
             function openStatusModal(id, currentStatus) {
@@ -6894,6 +7089,85 @@
                 document.getElementById('detail-date-display').textContent = date;
                 document.getElementById('detail-by-user').textContent = `แจ้งโดย: ${createdBy}`;
                 document.getElementById('detail-current-status').innerHTML = getStockStatusBadge(item.status);
+
+                const statusMetaEl = document.getElementById('detail-current-status-meta');
+                if (statusMetaEl) {
+                    const latestUpdater = getStockLatestStatusUpdater(item);
+                    if (latestUpdater) {
+                        const latestTime = formatStockStatusDateTime(latestUpdater.updatedAt);
+                        statusMetaEl.textContent = `อัปเดตโดย ${latestUpdater.name}${latestTime ? ` • ${latestTime}` : ''}`;
+                        statusMetaEl.classList.remove('hidden');
+                    } else {
+                        statusMetaEl.textContent = '';
+                        statusMetaEl.classList.add('hidden');
+                    }
+                }
+
+                // Render Status History Timeline
+                const historyListEl = document.getElementById('detail-status-history-list');
+                if (historyListEl) {
+                    historyListEl.innerHTML = '';
+                    const historyEntries = Array.isArray(item.statusHistory) ? item.statusHistory : [];
+
+                    // Initial submission step
+                    const createdRow = document.createElement('div');
+                    createdRow.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100';
+                    createdRow.innerHTML = `
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold shrink-0">
+                                <ion-icon name="add-outline"></ion-icon>
+                            </span>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-xs font-bold text-slate-700">แจ้งนำเข้าสินค้า</span>
+                                    ${getStockStatusBadge('pending')}
+                                </div>
+                                <div class="text-[11px] text-slate-500 mt-0.5 truncate">โดย ${escapeStockHtml(createdBy)}</div>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-semibold text-slate-400 shrink-0">${formatStockStatusDateTime(item.createdAt) || date}</span>
+                    `;
+                    historyListEl.appendChild(createdRow);
+
+                    if (historyEntries.length > 0) {
+                        historyEntries.forEach((entry, idx) => {
+                            const updaterName = (
+                                entry?.updatedBy?.name ||
+                                entry?.updatedBy?.username ||
+                                entry?.updatedByName ||
+                                '-'
+                            ).trim();
+                            const timeLabel = formatStockStatusDateTime(entry?.updatedAt);
+                            const row = document.createElement('div');
+                            row.className = 'flex items-center justify-between gap-3 p-3 rounded-xl bg-indigo-50/40 border border-indigo-100/70';
+                            row.innerHTML = `
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-[11px] font-black shrink-0">${idx + 1}</span>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            ${getStockStatusBadge(entry?.status || 'pending')}
+                                        </div>
+                                        <div class="text-[11px] text-slate-600 font-semibold mt-1 truncate">
+                                            อัปเดตโดย: ${escapeStockHtml(updaterName)}
+                                        </div>
+                                    </div>
+                                </div>
+                                <span class="text-[10px] font-semibold text-slate-400 shrink-0">${timeLabel || '-'}</span>
+                            `;
+                            historyListEl.appendChild(row);
+                        });
+                    } else if (item.status && item.status !== 'pending') {
+                        const legacyNote = document.createElement('div');
+                        legacyNote.className = 'text-xs text-slate-400 italic px-3 py-2 bg-slate-50/70 rounded-xl border border-dashed border-slate-200';
+                        legacyNote.textContent = 'ไม่พบประวัติผู้อัปเดตสถานะย้อนหลังสำหรับรายการนี้';
+                        historyListEl.appendChild(legacyNote);
+                    } else {
+                        const pendingNote = document.createElement('div');
+                        pendingNote.className = 'text-xs text-slate-400 px-3 py-2 bg-slate-50/70 rounded-xl border border-dashed border-slate-200';
+                        pendingNote.textContent = 'ยังไม่มีการอัปเดตสถานะเพิ่มเติม';
+                        historyListEl.appendChild(pendingNote);
+                    }
+                }
 
                 // Image
                 const imgEl = document.getElementById('detail-bill-image');
@@ -9083,6 +9357,24 @@
         // ประกาศตัวแปรนี้ไว้ข้างบนสุด (ถ้ายังไม่มี)
         let allImportsData = [];
 
+        function onImportDateChange(changedField) {
+            const startEl = document.getElementById('import-start-date');
+            const endEl = document.getElementById('import-end-date');
+            if (startEl && endEl && startEl.value && endEl.value && startEl.value > endEl.value) {
+                if (changedField === 'start') endEl.value = startEl.value;
+                else startEl.value = endEl.value;
+            }
+            fetchImportRequests();
+        }
+
+        function clearImportDateFilter() {
+            const startEl = document.getElementById('import-start-date');
+            const endEl = document.getElementById('import-end-date');
+            if (startEl) startEl.value = '';
+            if (endEl) endEl.value = '';
+            fetchImportRequests();
+        }
+
         async function fetchImportRequests() {
             const loading = document.getElementById('import-loading');
             const list = document.getElementById('import-list');
@@ -9092,9 +9384,20 @@
                 const token = localStorage.getItem('token');
                 const branch = document.getElementById('import-branch-filter')?.value || '';
                 const selectedStatus = document.getElementById('import-status-filter')?.value || 'all';
+                const startDate = document.getElementById('import-start-date')?.value || '';
+                const endDate = document.getElementById('import-end-date')?.value || '';
+
+                const clearDateBtn = document.getElementById('import-clear-date');
+                if (clearDateBtn) {
+                    const hasDate = Boolean(startDate || endDate);
+                    clearDateBtn.classList.toggle('hidden', !hasDate);
+                    clearDateBtn.classList.toggle('flex', hasDate);
+                }
 
                 // Fetch with status=all to get counts for all statuses correctly
-                let url = `${SERVER_URL}/imports?type=${currentImportType}&branch=${branch}&status=all&limit=200`;
+                let url = `${SERVER_URL}/imports?type=${currentImportType}&branch=${encodeURIComponent(branch)}&status=all&limit=500`;
+                if (startDate) url += `&startDate=${encodeURIComponent(startDate)}`;
+                if (endDate) url += `&endDate=${encodeURIComponent(endDate)}`;
 
                 const res = await fetch(url, {
                     headers: { 'Authorization': `Bearer ${token}` }
@@ -10222,6 +10525,8 @@
         window.switchImportTab = switchImportTab;
         window.previewImage = previewImage;
         window.fetchImportRequests = fetchImportRequests;
+        window.onImportDateChange = onImportDateChange;
+        window.clearImportDateFilter = clearImportDateFilter;
 
         window.addEventListener('click', (event) => {
             if (event.target.classList.contains('modal')) {
